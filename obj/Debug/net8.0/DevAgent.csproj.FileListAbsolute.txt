@@ -1,0 +1,14 @@
+D:\DevAgent\DevAgent\bin\Debug\net8.0\DevAgent.exe
+D:\DevAgent\DevAgent\bin\Debug\net8.0\DevAgent.deps.json
+D:\DevAgent\DevAgent\bin\Debug\net8.0\DevAgent.runtimeconfig.json
+D:\DevAgent\DevAgent\bin\Debug\net8.0\DevAgent.dll
+D:\DevAgent\DevAgent\bin\Debug\net8.0\DevAgent.pdb
+D:\DevAgent\DevAgent\obj\Debug\net8.0\DevAgent.GeneratedMSBuildEditorConfig.editorconfig
+D:\DevAgent\DevAgent\obj\Debug\net8.0\DevAgent.AssemblyInfoInputs.cache
+D:\DevAgent\DevAgent\obj\Debug\net8.0\DevAgent.AssemblyInfo.cs
+D:\DevAgent\DevAgent\obj\Debug\net8.0\DevAgent.csproj.CoreCompileInputs.cache
+D:\DevAgent\DevAgent\obj\Debug\net8.0\DevAgent.dll
+D:\DevAgent\DevAgent\obj\Debug\net8.0\refint\DevAgent.dll
+D:\DevAgent\DevAgent\obj\Debug\net8.0\DevAgent.pdb
+D:\DevAgent\DevAgent\obj\Debug\net8.0\DevAgent.genruntimeconfig.cache
+D:\DevAgent\DevAgent\obj\Debug\net8.0\ref\DevAgent.dll
