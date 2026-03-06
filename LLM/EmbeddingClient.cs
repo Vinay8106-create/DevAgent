@@ -5,11 +5,22 @@ namespace DevAgent.LLM
 {
     public class EmbeddingClient
     {
-        private readonly HttpClient _http = new();
+        private readonly HttpClient _http;
+
+        public EmbeddingClient()
+        {
+            _http = new HttpClient
+            {
+                BaseAddress = new Uri("http://localhost:11434")
+            };
+        }
 
         // Embedding will Convert Input Text into similar Float numbers
         public async Task<float[]> CreateEmbedding(string text)
         {
+            if (text.Length > 2000)
+                text = text.Substring(0, 2000);
+
             var payload = new {      // Creates an Anonymous Object
                 model = "nomic-embed-text",     //  is the embedding model running locally via Ollama (an open-source local LLM runner).
                 prompt = text
@@ -23,6 +34,11 @@ namespace DevAgent.LLM
                 );
 
             var result = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new Exception("Embedding API failed: " + result);
+            }
 
             using var doc = JsonDocument.Parse(result);
 

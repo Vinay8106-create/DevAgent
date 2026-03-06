@@ -1,9 +1,10 @@
 ﻿using DevAgent.CodeAnalysis;
 using DevAgent.LLM;
+using DevAgent.Memory;
 using DevAgent.Monitoring;
 using DevAgent.Tools;
 
-namespace DevAgent
+namespace DevAgent.Agent
 {
     public class Agent
     {
@@ -12,9 +13,16 @@ namespace DevAgent
         private readonly AgentTools _agentTools;
         private readonly PerformanceTracker _performanceTracker;
 
+        private readonly EmbeddingClient _embedding = new();
+        private readonly VectorMemory _memory = new();
+
+
         private readonly string _repoPath = @"D:\DevAgent\DevAgent";
 
-        public Agent(FileSystemTools fileTools, OllamaClient llm, AgentTools agentTools, PerformanceTracker performanceTracker)
+        private const int MAX_STEPS = 6;
+
+        public Agent(FileSystemTools fileTools, OllamaClient llm, AgentTools agentTools,
+            PerformanceTracker performanceTracker)
         {
             _fileTools = fileTools;
             _llm = llm;
@@ -24,13 +32,34 @@ namespace DevAgent
 
         public async Task Run()
         {
-            // STEP 1 — Index repository
-            var indexer = new RepositoryIndexer();  // it will separates the codebase files based on controller, methods, services ....like that
+            var indexer = new RepositoryIndexer();
             var repoIndex = indexer.IndexRepository(_repoPath);
 
             Console.WriteLine($"Indexed {repoIndex.Count} files");
 
-            // STEP 2 — Interaction loop
+            var chunker = new CodeChunker();
+
+            foreach (var file in repoIndex)
+            {
+                var content = File.ReadAllText(file.FilePath);
+
+                var chunks = chunker.ChunkFile(content);
+
+                foreach (var chunk in chunks)
+                {
+                    var vector = await _embedding.CreateEmbedding(chunk);
+
+                    _memory.Store(
+                        chunk,
+                        vector,
+                        file.FilePath,
+                        file.ClassName
+                    );
+                }
+            }
+
+            Console.WriteLine($"Vector memory contains {_memory.Count()} chunks");
+
             while (true)
             {
                 Console.Write("You: ");
@@ -46,9 +75,12 @@ namespace DevAgent
         private async Task RunAgentLoop(string userRequest)
         {
             var context = $"User request: {userRequest}";
+            int step = 0;
 
-            while (true)
+            while (step < MAX_STEPS)
             {
+                step++;
+
                 var thought = await Think(context);
 
                 if (thought.StartsWith("TOOL:"))
@@ -62,12 +94,14 @@ namespace DevAgent
 
                     Console.WriteLine($"Agent decided to use tool: {tool}");
 
-                    var result = _agentTools.Execute(tool, toolInput);
+                    var result = _agentTools.Execute(tool, toolInput, _repoPath);
+
+                    if (result.Length > 2000)
+                        result = result.Substring(0, 2000);
 
                     Console.WriteLine("Tool result:");
                     Console.WriteLine(result);
 
-                    // Feed tool result back into context
                     context += $"\nTool used: {tool}\nTool result: {result}\n";
                 }
                 else if (thought.StartsWith("FINAL:"))
@@ -76,40 +110,33 @@ namespace DevAgent
 
                     Console.WriteLine("Agent:");
                     Console.WriteLine(answer);
-
-                    break;
+                    return;
                 }
                 else
                 {
                     Console.WriteLine(thought);
-                    break;
+                    return;
                 }
             }
+
+            Console.WriteLine("Agent stopped (max reasoning steps reached).");
         }
 
         private async Task<string> Think(string context)
         {
             var prompt = $"""
-            You are an AI developer assistant that can analyze a C# codebase.
+            You are an AI developer assistant analyzing a C# codebase.
 
-            You have access to tools.
+            You can use tools.
 
             Available tools:
 
-            search_methods(methodName)
-            Finds which files implement a method.
-
             search_files(keyword)
-            Searches files.
-
             read_file(path)
-            Reads file contents.
-
             list_files(directory)
-            Lists files.
 
             When you need information use EXACT format:
-    
+
             TOOL: tool_name
             INPUT: value
 
@@ -121,9 +148,11 @@ namespace DevAgent
             {context}
             """;
 
-            _performanceTracker.Start();
-            var response = await _llm.Ask(prompt);
-            _performanceTracker.Stop("LLM inference");
+            string response;
+            using (_performanceTracker.Track("LLM inference"))
+            {
+                response = await _llm.Ask(prompt);
+            }
 
             return response.Trim();
         }

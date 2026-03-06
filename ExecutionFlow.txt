@@ -1,0 +1,30 @@
+﻿Program.cs
+   ↓
+Agent.cs
+   ↓
+AgentTools.cs
+   ↓
+FileSystemTools
+   ↓
+RepositoryIndexer
+   ↓
+VectorMemory
+   ↓
+OllamaClient
+
+
+// Agent.cs Execution Flow
+
+User request
+      ↓
+LLM Think()
+      ↓
+TOOL decision
+      ↓
+Tool execution
+      ↓
+Result returned to context
+      ↓
+LLM Think() again
+      ↓
+FINAL answer

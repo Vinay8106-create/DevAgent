@@ -1,20 +1,25 @@
 ﻿using DevAgent.CodeAnalysis;
 using DevAgent.Tools;
 
-namespace DevAgent
+namespace DevAgent.Agent
 {
-    // this class acts like a tool router
     public class AgentTools
     {
-        private readonly FileSystemTools _fileTools = new();
+        private readonly FileSystemTools _fileTools;
+        private readonly string _repoRoot = @"D:\DevAgent\DevAgent";
 
-        public string Execute(string tool, string input)
+        public AgentTools(FileSystemTools fileTools)
+        {
+            _fileTools = fileTools;
+        }
+
+        public string Execute(string tool, string input, string repoPath)
         {
             return tool switch
             {
-                "search_files" => _fileTools.SearchFiles(@"D:\DevAgent\DevAgent", input),
+                "search_files" => _fileTools.SearchFiles(repoPath, input),
                 "read_file" => _fileTools.ReadFile(input),
-                "list_files" => _fileTools.ListFiles(input),
+                "list_files" => _fileTools.ListFiles(repoPath),
                 _ => "Unknown tool"
             };
         }

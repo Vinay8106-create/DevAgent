@@ -4,17 +4,27 @@ namespace DevAgent.Monitoring
 {
     public class PerformanceTracker
     {
-        private readonly Stopwatch _timer = new();
-
-        public void Start()
+        public IDisposable Track(string operation)
         {
-            _timer.Restart();
+            return new PerformanceScope(operation);
         }
 
-        public void Stop(string operation)
+        private class PerformanceScope : IDisposable
         {
-            _timer.Stop();
-            Console.WriteLine($"[PERF] {operation} took {_timer.ElapsedMilliseconds} ms");
+            private readonly Stopwatch _timer;
+            private readonly string _operation;
+
+            public PerformanceScope(string operation)
+            {
+                _operation = operation;
+                _timer = Stopwatch.StartNew();
+            }
+
+            public void Dispose()
+            {
+                _timer.Stop();
+                Console.WriteLine($"[PERF] {_operation} took {_timer.ElapsedMilliseconds} ms");
+            }
         }
     }
 }

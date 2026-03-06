@@ -1,4 +1,4 @@
-﻿using DevAgent;
+﻿using DevAgent.Agent;
 using DevAgent.LLM;
 using DevAgent.Monitoring;
 using DevAgent.Tools;
@@ -9,8 +9,10 @@ class Program
     {
         var fileSystemTools = new FileSystemTools();
         var ollamaClient = new OllamaClient();
-        var agentTools = new AgentTools();
+
         var performanceTracker = new PerformanceTracker();
+
+        var agentTools = new AgentTools(fileSystemTools);
 
         var Agent = new Agent(fileSystemTools, ollamaClient, agentTools, performanceTracker);
         await Agent.Run();

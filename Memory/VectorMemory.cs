@@ -1,40 +1,65 @@
 ﻿namespace DevAgent.Memory
 {
+    public class MemoryChunk
+    {
+        public string Text { get; set; } = "";
+        public float[] Vector { get; set; } = Array.Empty<float>();
+
+        public string FilePath { get; set; } = "";
+        public string ClassName { get; set; } = "";
+        public string MethodName { get; set; } = "";
+    }
+
     public class VectorMemory
     {
-        /* for each file
-           read file
-           split into chunks
-           embed chunk
-           store vector
-         */
+        private readonly List<MemoryChunk> _memory = new();
 
-        private readonly List<(string Text, float[] Vector)> _memory = new();
-
-        public void Store(string text, float[] vector)
+        // Store new chunk
+        public void Store(
+            string text,
+            float[] vector,
+            string filePath = "",
+            string className = "",
+            string methodName = "")
         {
-            _memory.Add((text, vector));
+            if (vector == null || vector.Length == 0)
+                return;
+
+            _memory.Add(new MemoryChunk
+            {
+                Text = text,
+                Vector = vector,
+                FilePath = filePath,
+                ClassName = className,
+                MethodName = methodName
+            });
         }
 
-        public string Search(float[] queryVector)
+        // Retrieve Top-K similar chunks
+        public List<MemoryChunk> Search(float[] queryVector, int topK = 5)
         {
-            double bestScore = double.MinValue;
-            string bestText = "";
+            if (queryVector == null || queryVector.Length == 0)
+                return new List<MemoryChunk>();
+
+            var scored = new List<(MemoryChunk Chunk, double Score)>();
 
             foreach (var item in _memory)
             {
-                var score = CosineSimilarity(queryVector, item.Vector);
+                if (item.Vector.Length != queryVector.Length)
+                    continue;
 
-                if (score > bestScore)
-                {
-                    bestScore = score;
-                    bestText = item.Text;  // related text based on cosine similarity score
-                }
+                var score = CosineSimilarity(queryVector, item.Vector);
+                scored.Add((item, score));
             }
 
-            return bestText;
+            return scored
+                .OrderByDescending(x => x.Score)
+                .Take(topK)
+                .Select(x => x.Chunk)
+                .ToList();
         }
 
+        // Core similarity function
         private double CosineSimilarity(float[] v1, float[] v2)
         {
             double dot = 0;
@@ -48,7 +73,16 @@
                 mag2 += v2[i] * v2[i];
             }
 
+            if (mag1 == 0 || mag2 == 0)
+                return 0;
+
             return dot / (Math.Sqrt(mag1) * Math.Sqrt(mag2));
+        }
+
+        // Debug helper
+        public int Count()
+        {
+            return _memory.Count;
         }
     }
 }
